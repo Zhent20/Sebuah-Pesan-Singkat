@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pesan Untukmu 🤍</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *,html{margin:0;padding:0;box-sizing:border-box;}
+    html{scroll-behavior:smooth;}
+
+    body {
+      font-family:'Inter',sans-serif;
+      background:#04080d;
+      color:#e8ddd0;
+      min-height:100vh;
+      overflow-x:hidden;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    /* ── CANVAS STARS ── */
+    canvas {
+      position:fixed;inset:0;z-index:0;pointer-events:none;
+    }
+
+    /* ── FLOATING PETALS ── */
+    .petals {
+      position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden;
+    }
+    .petal {
+      position:absolute;top:-20px;
+      font-size:14px;opacity:0;
+      animation:fall linear infinite;
+    }
+    @keyframes fall {
+      0%  { opacity:0; transform:translateY(0) rotate(0deg); }
+      10% { opacity:.7; }
+      90% { opacity:.3; }
+      100%{ opacity:0; transform:translateY(110vh) rotate(720deg); }
+    }
+
+    /* ── MAIN WRAPPER ── */
+    .scene {
+      position:relative;z-index:2;
+      width:100%;min-height:100vh;
+      display:flex;align-items:center;justify-content:center;
+      padding:40px 20px;
+    }
+
+    /* ── COVER CARD ── */
+    #cover {
+      display:flex;flex-direction:column;align-items:center;
+      gap:28px;text-align:center;
+      animation:fadeIn .8s ease forwards;
+    }
+    @keyframes fadeIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+
+    .envelope {
+      width:100px;height:80px;
+      background:linear-gradient(135deg,#3a2a2a,#5c3d3d);
+      border-radius:10px;
+      position:relative;
+      box-shadow:0 8px 40px rgba(180,100,100,.3);
+      animation:envFloat 3s ease-in-out infinite;
+    }
+    @keyframes envFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
+    .envelope::before {
+      content:'';position:absolute;
+      top:0;left:0;right:0;
+      border-left:50px solid transparent;
+      border-right:50px solid transparent;
+      border-top:38px solid #6b4a4a;
+      border-radius:10px 10px 0 0;
+    }
+    .envelope::after {
+      content:'🤍';
+      position:absolute;top:50%;left:50%;
+      transform:translate(-50%,-20%);
+      font-size:24px;
+    }
+
+    .cover-label {
+      font-family:'Playfair Display',serif;
+      font-size:clamp(14px,3vw,16px);
+      color:#b89a8a;
+      letter-spacing:3px;
+      text-transform:uppercase;
+    }
+
+    .cover-title {
+      font-family:'Playfair Display',serif;
+      font-size:clamp(26px,6vw,42px);
+      font-weight:700;
+      color:#f0e6df;
+      line-height:1.25;
+      letter-spacing:-0.5px;
+    }
+    .cover-title span { color:#e8907a; }
+
+    .cover-sub {
+      font-size:14px;
+      color:#7a6a62;
+      letter-spacing:1px;
+    }
+
+    .btn-open {
+      background:linear-gradient(135deg,#8b4a3a,#6b3028);
+      color:#f0ddd5;
+      border:1px solid rgba(180,100,80,.4);
+      font-family:'Playfair Display',serif;
+      font-size:15px;
+      font-style:italic;
+      padding:14px 40px;
+      border-radius:999px;
+      cursor:pointer;
+      box-shadow:0 4px 24px rgba(140,60,50,.4);
+      transition:transform .3s ease,box-shadow .3s ease,background .3s ease;
+      letter-spacing:.5px;
+    }
+    .btn-open:hover {
+      transform:translateY(-3px) scale(1.03);
+      box-shadow:0 10px 36px rgba(180,70,60,.5);
+      background:linear-gradient(135deg,#a05040,#7a3830);
+    }
+
+    /* ── MESSAGE CARD ── */
+    #message {
+      display:none;
+      max-width:640px;width:100%;
+      animation:openEnv .7s cubic-bezier(.4,0,.2,1) forwards;
+    }
+    @keyframes openEnv {
+      from{opacity:0;transform:scale(.9) translateY(30px);}
+      to  {opacity:1;transform:scale(1)  translateY(0);}
+    }
+
+    .letter {
+      background:linear-gradient(160deg,rgba(30,18,14,.95),rgba(20,12,10,.98));
+      border:1px solid rgba(180,120,90,.15);
+      border-radius:24px;
+      padding:clamp(32px,5vw,56px) clamp(28px,5vw,52px);
+      box-shadow:0 24px 80px rgba(0,0,0,.6),0 0 0 1px rgba(180,100,80,.08);
+      position:relative;
+      overflow:hidden;
+    }
+    .letter::before {
+      content:'';
+      position:absolute;top:0;left:0;right:0;height:2px;
+      background:linear-gradient(90deg,transparent,rgba(200,120,90,.6),transparent);
+    }
+
+    .letter-date {
+      font-size:11px;color:#5a4a42;letter-spacing:2px;
+      text-transform:uppercase;margin-bottom:28px;
+    }
+
+    .letter-greeting {
+      font-family:'Playfair Display',serif;
+      font-size:clamp(18px,4vw,22px);
+      color:#c8a090;
+      font-style:italic;
+      margin-bottom:24px;
+    }
+
+    .letter-body {
+      font-size:clamp(14px,2.5vw,16px);
+      color:#c8bdb6;
+      line-height:1.95;
+      font-weight:300;
+    }
+
+    .letter-body .highlight {
+      color:#e8a898;
+      font-family:'Playfair Display',serif;
+      font-style:italic;
+    }
+
+    .divider {
+      width:60px;height:1px;
+      background:linear-gradient(90deg,transparent,rgba(180,120,90,.5),transparent);
+      margin:28px auto;
+    }
+
+    .letter-closing {
+      font-family:'Playfair Display',serif;
+      font-size:clamp(14px,2.5vw,16px);
+      color:#b89888;
+      font-style:italic;
+      line-height:1.8;
+      text-align:center;
+    }
+
+    .letter-sig {
+      margin-top:28px;
+      text-align:right;
+    }
+    .letter-sig .sig-line {
+      font-family:'Playfair Display',serif;
+      font-size:13px;color:#7a6058;
+      letter-spacing:1px;margin-bottom:4px;
+    }
+    .letter-sig .sig-name {
+      font-family:'Playfair Display',serif;
+      font-size:clamp(16px,3vw,20px);
+      color:#c89080;
+      font-weight:700;letter-spacing:-0.3px;
+    }
+
+    .heart-row {
+      display:flex;justify-content:center;gap:8px;
+      margin:28px 0 0;font-size:18px;
+      animation:heartbeat 1.5s ease-in-out infinite;
+    }
+    @keyframes heartbeat{0%,100%{transform:scale(1);}50%{transform:scale(1.12);}}
+
+    .btn-close {
+      display:block;margin:28px auto 0;
+      background:rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.1);
+      color:#7a6a62;
+      font-family:'Inter',sans-serif;
+      font-size:12px;font-weight:500;
+      padding:9px 26px;border-radius:999px;
+      cursor:pointer;letter-spacing:.5px;
+      transition:background .3s,color .3s;
+    }
+    .btn-close:hover{background:rgba(255,255,255,.08);color:#c8b8b0;}
+
+    /* ── AMBIENT GLOW ── */
+    .glow {
+      position:fixed;
+      border-radius:50%;filter:blur(80px);
+      pointer-events:none;z-index:0;
+      opacity:.12;
+    }
+    .glow-1{width:500px;height:500px;background:#8b3030;top:-100px;left:-100px;animation:glowMove 8s ease-in-out infinite alternate;}
+    .glow-2{width:400px;height:400px;background:#3a2060;bottom:-100px;right:-80px;animation:glowMove 10s ease-in-out infinite alternate-reverse;}
+    @keyframes glowMove{0%{transform:translate(0,0);}100%{transform:translate(30px,20px);}}
+
+    @media(max-width:480px){
+      .letter{padding:28px 22px;}
+    }
+  </style>
+</head>
+<body>
+
+<!-- Ambient glows -->
+<div class="glow glow-1"></div>
+<div class="glow glow-2"></div>
+
+<!-- Star canvas -->
+<canvas id="stars"></canvas>
+
+<!-- Floating petals -->
+<div class="petals" id="petals"></div>
+
+<div class="scene">
+
+  <!-- COVER -->
+  <div id="cover">
+    <div class="envelope"></div>
+    <div class="cover-label">Sebuah Pesan Untukmu</div>
+    <h1 class="cover-title">Manusia<br/><span>Favoritku</span></h1>
+    <p class="cover-sub">Ada sesuatu yang ingin aku sampaikan...</p>
+    <button class="btn-open" onclick="openLetter()">
+      Buka Pesannya 🤍
+    </button>
+  </div>
+
+  <!-- LETTER -->
+  <div id="message">
+    <div class="letter">
+      <div class="letter-date">Agustus 2026</div>
+
+      <div class="letter-greeting">
+        Untuk kamu, Agisa Nanda Pratiwi...
+      </div>
+
+      <div class="letter-body">
+        <span class="highlight">Terima kasih</span> sudah memberikan kesempatan untukku bisa dekat denganmu.
+        Terima kasih sudah pernah menjadi bagian terpenting di hidupku —
+        orang yang memberikan warna berbeda di setiap harinya.
+        Terima kasih untuk <span class="highlight">semuanya</span>, yang besar maupun yang kecil.
+
+        <div class="divider"></div>
+
+        <span class="highlight">Maaf</span> sudah membuatmu kecewa.
+        Maaf untuk semua luka yang tanpa sadar aku berikan.
+        Maaf untuk setiap kesalahan yang pernah aku lakukan.
+        Aku harap kamu mau memaafkan aku, meski mungkin itu tidak mudah.
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="letter-closing">
+        Aku benar-benar tulus mencintaimu.<br/>
+        Dan meskipun kita kini tidak lagi berkomunikasi,<br/>
+        percayalah —
+        <span class="highlight">perasaan itu tidak pernah benar-benar pergi.</span><br/><br/>
+        <em>I Love You.</em><br/>
+        <em> Gisaaaaaaa. 🤍🥺</em>
+      </div>
+
+      <div class="letter-sig">
+        <div class="sig-line">Dengan sepenuh hati,</div>
+        <div class="sig-name">Risky Maulana Zhent</div>
+      </div>
+
+      <div class="heart-row">🤍 🥀 🤍</div>
+
+      <button class="btn-close" onclick="closeLetter()">
+        Tutup Pesan
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── Stars ─────────────────────────────────────────────
+const canvas = document.getElementById('stars');
+const ctx    = canvas.getContext('2d');
+let stars    = [];
+
+function initStars() {
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+  stars = [];
+  const n = Math.min(Math.floor(canvas.width * canvas.height / 3000), 220);
+  for (let i = 0; i < n; i++) {
+    stars.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      r: Math.random() * 1.2 + 0.2,
+      a: Math.random(),
+      speed: Math.random() * 0.008 + 0.003,
+      dir: Math.random() > .5 ? 1 : -1,
+    });
+  }
+}
+
+function drawStars() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  stars.forEach(s => {
+    s.a += s.speed * s.dir;
+    if (s.a > 1 || s.a < 0.1) s.dir *= -1;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(240,220,210,${s.a})`;
+    ctx.fill();
+  });
+  requestAnimationFrame(drawStars);
+}
+
+window.addEventListener('resize', initStars);
+initStars();
+drawStars();
+
+// ── Petals ────────────────────────────────────────────
+const petalsEl = document.getElementById('petals');
+const emojis   = ['🌸','✨','🌹','💫','🍂','🌺','⭐'];
+
+function spawnPetal() {
+  const p = document.createElement('span');
+  p.className = 'petal';
+  p.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+  p.style.left  = Math.random() * 100 + 'vw';
+  p.style.animationDuration = (Math.random() * 8 + 7) + 's';
+  p.style.animationDelay    = (Math.random() * 4)     + 's';
+  p.style.fontSize = (Math.random() * 10 + 10)       + 'px';
+  petalsEl.appendChild(p);
+  setTimeout(() => p.remove(), 20000);
+}
+
+setInterval(spawnPetal, 900);
+
+// ── Letter open/close ─────────────────────────────────
+function openLetter() {
+  const cover   = document.getElementById('cover');
+  const message = document.getElementById('message');
+
+  cover.style.animation = 'fadeOut .5s ease forwards';
+  setTimeout(() => {
+    cover.style.display = 'none';
+    message.style.display = 'block';
+    message.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 450);
+
+  // Burst petals
+  for (let i = 0; i < 12; i++) setTimeout(spawnPetal, i * 80);
+}
+
+function closeLetter() {
+  const cover   = document.getElementById('cover');
+  const message = document.getElementById('message');
+
+  message.style.animation = 'closeMsg .4s ease forwards';
+  setTimeout(() => {
+    message.style.display = 'none';
+    cover.style.display   = 'flex';
+    cover.style.animation = 'fadeIn .6s ease forwards';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, 380);
+}
+</script>
+<style>
+  @keyframes fadeOut{to{opacity:0;transform:translateY(-20px);}}
+  @keyframes closeMsg{to{opacity:0;transform:scale(.95);}}
+</style>
+</body>
+</html>
